@@ -1,0 +1,948 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Kocokan Arisan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<style>
+/* Layout: toples kaca di tengah, dipegang di satu titik sebagai poros lalu diayun dan diputar bebas ke segala arah. Panel nama di bawah (di samping pada layar lebar), popup pemenang di atas semuanya. */
+:root {
+  --bg: #E6F1EF;
+  --surface: #FFFFFF;
+  --fg: #12302E;
+  --muted: #4E6B68;
+  --line: #BFD6D2;
+  --accent: #C93730;
+  --accent-hi: #E2574D;
+  --accent-fg: #FFFFFF;
+  --warn: #A8281F;
+  --hole: #3A0E0B;
+  --glass-fill: rgba(255, 255, 255, 0.55);
+  --glass-stroke: #8DB9B3;
+  --glass-shine: rgba(255, 255, 255, 0.9);
+  --ground: rgba(18, 48, 46, 0.16);
+  --focus: #0B6E66;
+  --shadow: 0 12px 32px rgba(18, 48, 46, 0.14);
+  --p1: #F4C542;
+  --p2: #EF8FA3;
+  --p3: #7DBFE8;
+  --p4: #9ED88F;
+  --p5: #F2EEE4;
+  --paper-bg: #FBF3DC;
+  --paper-fg: #3A2A10;
+  --scrim: rgba(8, 20, 22, 0.6);
+  --f-display: 'Fredoka', 'Trebuchet MS', system-ui, sans-serif;
+  --f-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1C1F;
+    --surface: #13292B;
+    --fg: #E4F2F0;
+    --muted: #97B5B1;
+    --line: #25474A;
+    --warn: #FF9A90;
+    --glass-fill: rgba(160, 220, 215, 0.10);
+    --glass-stroke: #5E9A97;
+    --glass-shine: rgba(255, 255, 255, 0.22);
+    --ground: rgba(0, 0, 0, 0.4);
+    --focus: #6FD3C8;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1C1F;
+  --surface: #13292B;
+  --fg: #E4F2F0;
+  --muted: #97B5B1;
+  --line: #25474A;
+  --warn: #FF9A90;
+  --glass-fill: rgba(160, 220, 215, 0.10);
+  --glass-stroke: #5E9A97;
+  --glass-shine: rgba(255, 255, 255, 0.22);
+  --ground: rgba(0, 0, 0, 0.4);
+  --focus: #6FD3C8;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+*, *::before, *::after { box-sizing: border-box; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.wrap {
+  max-width: 560px;
+  margin: 0 auto;
+  padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header { text-align: center; margin-bottom: 8px; }
+h1 {
+  margin: 0;
+  font: 600 clamp(1.9rem, 7vw, 2.7rem)/1.1 var(--f-display);
+  text-wrap: balance;
+}
+.sub { margin: 8px auto 0; max-width: 38ch; color: var(--muted); }
+
+.layout { display: grid; gap: 20px; }
+@media (min-width: 860px) {
+  .wrap { max-width: 980px; }
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+  .stage { position: sticky; top: 16px; }
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.field {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding-block: 56px 48px;
+}
+.jarbox {
+  position: relative;
+  z-index: 30;
+  width: min(100%, 260px);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: 50% 66.7%;
+  will-change: transform;
+}
+.jarbox svg { display: block; width: 100%; height: auto; overflow: visible; }
+.jarbox[aria-disabled="true"] { cursor: default; }
+#rollMove { transform-box: fill-box; transform-origin: center; }
+#roll { cursor: pointer; outline: none; }
+#roll:focus-visible #rollBody { stroke: var(--focus); stroke-width: 3; }
+
+.pivot {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  background: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+  z-index: 40;
+}
+
+.glass { fill: var(--glass-fill); stroke: var(--glass-stroke); stroke-width: 3; }
+.shine { fill: none; stroke: var(--glass-shine); stroke-width: 6; stroke-linecap: round; }
+.ground { fill: var(--ground); }
+.lid { fill: var(--accent); }
+.lid-top { fill: var(--accent-hi); }
+.lid-hole { fill: var(--hole); }
+.band { fill: rgba(0, 0, 0, 0.14); }
+.cap { fill: rgba(0, 0, 0, 0.14); }
+
+.hint {
+  margin: 0;
+  min-height: 4.5em;
+  max-width: 34ch;
+  text-align: center;
+  font-weight: 700;
+  color: var(--muted);
+}
+.hint.ready { color: var(--fg); }
+.meter {
+  width: min(100%, 300px);
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.12s;
+}
+.ctrls { display: flex; width: min(100%, 320px); }
+.ctrls .btn { flex: 1 1 0; }
+.dur { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; font-weight: 600; color: var(--muted); }
+.dur select {
+  font: 600 16px var(--f-body);
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  min-height: 40px;
+}
+
+.btn {
+  font: 700 1.05rem var(--f-body);
+  min-height: 48px;
+  padding: 0.7rem 1.5rem;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.btn.primary { background: var(--accent); color: var(--accent-fg); }
+.btn.primary:hover:not(:disabled) { background: #B02E28; }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+.btn.ghost:hover:not(:disabled) { border-color: var(--muted); }
+.btn.small { min-height: 40px; padding: 0.4rem 1.1rem; font-size: 0.95rem; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  box-shadow: var(--shadow);
+}
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.panel label.title { font: 600 1.15rem var(--f-display); }
+#count { color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+textarea {
+  width: 100%;
+  min-height: 180px;
+  resize: vertical;
+  padding: 12px 14px;
+  font: 400 16px/1.5 var(--f-body);
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.note { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.note.warn { color: var(--warn); font-weight: 700; }
+.check { display: flex; gap: 10px; align-items: center; font-weight: 600; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.winners h2 { margin: 4px 0 6px; font: 600 1.15rem var(--f-display); }
+.winners ol { margin: 0 0 10px; padding-left: 1.6rem; display: grid; gap: 2px; max-height: 220px; overflow: auto; }
+.winners li { overflow-wrap: anywhere; font-weight: 600; }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--scrim);
+}
+.card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 18px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 14px;
+}
+.paper {
+  background: var(--paper-bg);
+  color: var(--paper-fg);
+  border-radius: 12px;
+  padding: 26px 16px 30px;
+  box-shadow: inset 0 0 0 2px rgba(58, 42, 16, 0.12);
+  transform-origin: top center;
+}
+.paper .eyebrow {
+  margin: 0;
+  font: 700 0.8rem var(--f-body);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.paper h2 {
+  margin: 8px 0 0;
+  font: 600 clamp(2rem, 10vw, 3.4rem)/1.1 var(--f-display);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+@keyframes unroll { from { transform: scaleY(0.08); opacity: 0; } 55% { opacity: 1; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.paper.unroll { animation: unroll 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.paper.unroll > * { animation: fadein 0.4s 0.3s both; }
+@media (prefers-reduced-motion: reduce) {
+  .paper.unroll, .paper.unroll > * { animation: none; }
+}
+.meta { margin: 0; color: var(--muted); font-weight: 600; }
+
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
+</style>
+
+<main class="wrap">
+  <header>
+    <h1>Kocokan Arisan</h1>
+    <p class="sub">Pegang toplesnya di satu titik, lalu ayun dan putar sampai ada satu sedotan nama yang keluar dari lubang.</p>
+  </header>
+
+  <div class="layout">
+    <section class="stage" id="stage" aria-label="Toples kocokan">
+      <div class="field" id="field">
+        <div class="jarbox" id="jarbox" role="button" tabindex="0" aria-label="Toples kocokan. Tahan di satu titik lalu ayun dan putar untuk mengocok, atau tekan Enter untuk kocok otomatis.">
+          <svg viewBox="0 0 300 420" aria-hidden="true" focusable="false">
+            <defs>
+              <clipPath id="above"><rect x="0" y="0" width="300" height="129"/></clipPath>
+              <clipPath id="innerClip">
+                <rect x="51" y="173" width="198" height="234" rx="41"/>
+                <rect x="81" y="153" width="138" height="30" rx="8"/>
+              </clipPath>
+            </defs>
+            <ellipse class="ground" id="ground" cx="150" cy="412" rx="112" ry="6"/>
+            <g id="jar">
+              <rect class="glass" x="48" y="170" width="204" height="240" rx="44"/>
+              <rect class="glass" x="78" y="150" width="144" height="34" rx="10"/>
+              <g id="inside" clip-path="url(#innerClip)"></g>
+              <path class="shine" d="M72 220 Q64 300 76 372"/>
+              <rect class="lid" x="62" y="129" width="176" height="30" rx="10"/>
+              <ellipse class="lid-top" cx="150" cy="129" rx="88" ry="10"/>
+              <ellipse class="lid-hole" cx="150" cy="129" rx="15" ry="4.5"/>
+            </g>
+            <g id="rollClip" clip-path="url(#above)" style="display:none">
+              <g id="rollMove">
+                <g id="roll" tabindex="-1" role="button" aria-label="Buka sedotan nama pemenang">
+                  <rect x="118" y="129" width="64" height="100" fill="transparent"/>
+                  <rect id="rollBody" x="144" y="129" width="12" height="90" rx="6" style="fill:var(--p1)"/>
+                  <rect x="146" y="134" width="2" height="80" rx="1" fill="#fff" fill-opacity="0.45"/>
+                  <rect class="band" x="144" y="156" width="12" height="5"/>
+                  <rect class="band" x="144" y="190" width="12" height="5"/>
+                  <ellipse class="cap" cx="150" cy="131" rx="6" ry="2.5"/>
+                </g>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="meter" aria-hidden="true"><span id="meterFill"></span></div>
+      <p class="hint" id="hint" aria-live="polite"></p>
+      <div class="ctrls">
+        <button class="btn ghost" id="shakeBtn" type="button">Kocok otomatis</button>
+      </div>
+      <label class="dur" for="dur">Lama mengocok
+        <select id="dur">
+          <option value="s">Singkat (8–12 detik)</option>
+          <option value="m">Sedang (20–30 detik)</option>
+          <option value="l" selected>Lama (30–60 detik)</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="panel" aria-label="Daftar nama">
+      <div class="panel-head">
+        <label class="title" for="names">Nama di dalam toples</label>
+        <span id="count"></span>
+      </div>
+      <textarea id="names" spellcheck="false" autocomplete="off"></textarea>
+      <p class="note">Satu nama per baris, maksimal 200 nama. Daftar awal hanya contoh, ganti dengan nama kalian.</p>
+      <p class="note warn" id="limitNote" hidden>Lebih dari 200 nama. Kelebihannya dipotong.</p>
+      <label class="check" for="removeWinner">
+        <input type="checkbox" id="removeWinner" checked>
+        Pemenang keluar dari toples
+      </label>
+      <div class="row">
+        <button class="btn ghost small" id="clearBtn" type="button">Kosongkan semua</button>
+        <button class="btn ghost small" id="demoBtn" type="button">Isi 200 nama contoh</button>
+      </div>
+      <div class="winners" id="winnersBox" hidden>
+        <h2>Sudah menang</h2>
+        <ol id="winners"></ol>
+        <button class="btn ghost small" id="restoreBtn" type="button">Masukkan lagi ke toples</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="pivot" id="pivot" hidden></div>
+<div class="modal" id="modal" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="winLabel">
+    <div class="paper" id="paper">
+      <p class="eyebrow" id="winLabel">Pemenangnya</p>
+      <h2 id="winName"></h2>
+    </div>
+    <p class="meta" id="winMeta"></p>
+    <button class="btn primary" id="againBtn" type="button">Kocok lagi</button>
+  </div>
+</div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = 'http://www.w3.org/2000/svg';
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var PAPER = ['var(--p1)', 'var(--p2)', 'var(--p3)', 'var(--p4)', 'var(--p5)'];
+  var KEY = 'kocokan-arisan-v4';
+  var MAX = 200;
+  /* lama mengocok (detik) sebelum sedotan keluar, dihitung dari kocokan yang cukup kencang */
+  var DUR = { s: [8, 12], m: [20, 30], l: [30, 60] };
+  var G = 2600;          /* gravitasi (px/detik²) */
+  var DAMP_ROT = 0.9;    /* hambatan putaran */
+  var FIELD_PT = 56;     /* padding atas .field, harus sama dengan CSS */
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+
+  var names = ['Budi', 'Sari', 'Dewi', 'Agus', 'Rina', 'Joko', 'Wulan', 'Dimas'];
+  var winners = [];
+  var pending = null;
+  var busy = false;
+  var lastFocus = null;
+
+  var jarbox = $('jarbox'), field = $('field'), btn = $('shakeBtn'), durSel = $('dur');
+  var ground = $('ground'), ta = $('names'), hint = $('hint'), pivotEl = $('pivot');
+  var rollClip = $('rollClip'), rollMove = $('rollMove'), roll = $('roll'), rollBody = $('rollBody');
+  var modal = $('modal'), paper = $('paper'), removeCb = $('removeWinner');
+  var inside = $('inside'), meterFill = $('meterFill');
+
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && Array.isArray(d.names) && Array.isArray(d.winners)) {
+        names = d.names.filter(function (x) { return typeof x === 'string'; }).slice(0, MAX);
+        winners = d.winners.filter(function (x) { return typeof x === 'string'; });
+        if (DUR[d.dur]) durSel.value = d.dur;
+      }
+    } catch (e) {}
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ names: names, winners: winners, dur: durSel.value })); } catch (e) {}
+  }
+
+  function rand(n) {
+    var a = new Uint32Array(1);
+    var lim = Math.floor(4294967296 / n) * n;
+    var x;
+    do { crypto.getRandomValues(a); x = a[0]; } while (x >= lim);
+    return x % n;
+  }
+
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  /* ---------- sedotan di dalam toples ---------- */
+  var straws = [];
+  var X0 = 66, X1 = 234, Y0 = 186, Y1 = 398;
+  var RCX = 150, RCY = 292, HX = 84, HY = 106;   /* pusat dan setengah ukuran ruang dalam toples */
+  var CX = 150, CY = 280;                          /* titik putar toples (pusat massa) */
+  var geo = { ux: 0, uy: 1, h: HY, ext: HX, depth: 100, base: 0 };
+
+  /* arah "bawah" di dalam toples mengikuti gravitasi efektif; sedotan menumpuk di sisi itu */
+  function updateGeo(ux, uy) {
+    var ax = Math.abs(ux), ay = Math.abs(uy);
+    geo.ux = ux; geo.uy = uy;
+    geo.h = HX * ax + HY * ay;
+    geo.ext = HX * ay + HY * ax;
+    geo.depth = clamp(straws.length * 128 / (Math.max(60, 2 * geo.ext) * 0.7), 14, geo.h * 1.8);
+    geo.base = Math.atan2(ux, -uy) * 180 / Math.PI;
+  }
+  function setRest(s) {
+    s.s1 = Math.pow(Math.random(), 0.9);
+    s.s2 = Math.random();
+    s.jit = Math.random() < 0.15 ? (Math.random() - 0.5) * 160 : (Math.random() - 0.5) * 70;
+  }
+  function restPos(s) {
+    var d = s.s1 * geo.depth;
+    var lat = (s.s2 * 2 - 1) * geo.ext * 0.95;
+    var ux = geo.ux, uy = geo.uy;
+    s.rx = clamp(RCX + ux * (geo.h - d) - uy * lat, X0 + 4, X1 - 4);
+    s.ry = clamp(RCY + uy * (geo.h - d) + ux * lat, Y0, Y1);
+    s.ra = geo.base + s.jit;
+  }
+  function place(s) {
+    s.g.setAttribute('transform', 'translate(' + s.x.toFixed(1) + ' ' + s.y.toFixed(1) + ') rotate(' + s.a.toFixed(1) + ')');
+  }
+  function makeStraw(drop) {
+    var g = el('g', {}, inside);
+    var c = PAPER[Math.floor(Math.random() * PAPER.length)];
+    el('rect', { x: -17, y: -2.25, width: 34, height: 4.5, rx: 2.25, style: 'fill:' + c }, g);
+    el('rect', { x: -15, y: -1.6, width: 30, height: 1.1, rx: 0.55, fill: '#fff', 'fill-opacity': 0.45 }, g);
+    var s = { g: g, x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, rx: 0, ry: 0, ra: 0, s1: 0, s2: 0, jit: 0 };
+    setRest(s);
+    restPos(s);
+    s.x = s.rx;
+    s.y = drop ? Y0 : s.ry;
+    s.a = s.ra;
+    place(s);
+    straws.push(s);
+  }
+  function syncStraws(drop) {
+    var n = names.length;
+    while (straws.length > n) { straws.pop().g.remove(); }
+    while (straws.length < n) makeStraw(drop);
+    straws.forEach(setRest);
+    kick();
+  }
+
+  /* ---------- fisika: toples berayun di sekitar titik yang dipegang ---------- */
+  var raf = 0, last = 0;
+  var phi = 0, om = 0;                 /* sudut (rad) dan kecepatan sudut toples */
+  var jx = 0, jy = 0;                  /* posisi pusat toples relatif ke posisi diam (px) */
+  var P = { x: 0, y: 0 };              /* titik poros (posisi jari) */
+  var pvx = 0, pvy = 0, apx = 0, apy = 0;
+  var r0 = { x: 0, y: 0 };            /* titik poros relatif ke pusat toples, di kerangka toples (px) */
+  var E = 0, S = 0, thr = 40;
+  var drag = null, auto = null, finishPending = false, hintStage = 0;
+
+  function pickThr() {
+    var r = DUR[durSel.value] || DUR.l;
+    return r[0] + Math.random() * (r[1] - r[0]);
+  }
+  function ensureThr() { if (S <= 0.0001) thr = pickThr(); }
+  function setMeter(p) { meterFill.style.width = Math.round(clamp(p, 0, 1) * 100) + '%'; }
+  function resetMeter() { meterFill.style.width = '0%'; }
+  function kick() {
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+  }
+  function getHome() {
+    var fr = field.getBoundingClientRect();
+    return { x: fr.left + fr.width / 2, y: fr.top + FIELD_PT + 0.667 * jarbox.offsetHeight };
+  }
+
+  function step(now) {
+    raf = 0;
+    var dt = clamp((now - last) / 1000, 0.004, 0.033);
+    last = now;
+    var f = dt * 60;
+    var w = jarbox.clientWidth || 260;
+    var sc = 300 / w;
+    var home = getHome();
+
+    var tgt = null;
+    if (drag) {
+      tgt = { x: drag.px, y: drag.py };
+    } else if (auto) {
+      var tm = (now - auto.m0) / 1000;
+      var env = Math.min(1, tm / 1.5);
+      tgt = {
+        x: home.x + env * w * (0.40 * Math.sin(tm * 6.2 + 0.5 * Math.sin(tm * 0.7)) + 0.20 * Math.sin(tm * 2.1)),
+        y: home.y - 0.45 * w + env * w * (0.28 * Math.cos(tm * 5.1 + 1) + 0.12 * Math.sin(tm * 1.7))
+      };
+    }
+
+    if (tgt) {
+      /* poros mengikuti jari, toples berputar bebas di sekitarnya seperti bandul */
+      var nx = P.x + (tgt.x - P.x) * Math.min(1, 25 * dt);
+      var ny = P.y + (tgt.y - P.y) * Math.min(1, 25 * dt);
+      var nvx = (nx - P.x) / dt, nvy = (ny - P.y) / dt;
+      apx = clamp(apx * 0.5 + 0.5 * (nvx - pvx) / dt, -40000, 40000);
+      apy = clamp(apy * 0.5 + 0.5 * (nvy - pvy) / dt, -40000, 40000);
+      pvx = nvx; pvy = nvy; P.x = nx; P.y = ny;
+      var d0x = -r0.x, d0y = -r0.y;
+      var Ip = Math.pow(0.34 * w, 2) + d0x * d0x + d0y * d0y;
+      for (var sub = 0; sub < 2; sub++) {
+        var hh = dt / 2, c0 = Math.cos(phi), s0 = Math.sin(phi);
+        var ddx = c0 * d0x - s0 * d0y, ddy = s0 * d0x + c0 * d0y;
+        var tau = ddx * (G - apy) + ddy * apx;
+        om = clamp(om + (tau / Ip - DAMP_ROT * om) * hh, -45, 45);
+        phi += om * hh;
+      }
+      var c1 = Math.cos(phi), s1 = Math.sin(phi);
+      jx = P.x - (c1 * r0.x - s1 * r0.y) - home.x;
+      jy = P.y - (s1 * r0.x + c1 * r0.y) - home.y;
+    } else {
+      /* dilepas: toples kembali ke tempatnya dan tegak lagi */
+      pvx = pvy = apx = apy = 0;
+      om = 0;
+      phi -= 2 * Math.PI * Math.round(phi / (2 * Math.PI));
+      var k = Math.min(1, 10 * dt);
+      jx -= jx * k; jy -= jy * k; phi -= phi * k;
+    }
+
+    jarbox.style.transform = 'translate(' + jx.toFixed(1) + 'px,' + jy.toFixed(1) + 'px) rotate(' + phi.toFixed(4) + 'rad)';
+    ground.style.opacity = (1 - Math.max(clamp(Math.abs(phi) * 57.3 / 40, 0, 1), clamp(Math.hypot(jx, jy) / 60, 0, 1))).toFixed(2);
+    if (drag || auto) {
+      pivotEl.hidden = false;
+      pivotEl.style.transform = 'translate(' + (P.x - 11).toFixed(1) + 'px,' + (P.y - 11).toFixed(1) + 'px)';
+    } else {
+      pivotEl.hidden = true;
+    }
+
+    /* tenaga kocokan: gerak poros dan kecepatan putar. Makin brutal makin cepat */
+    var Et = Math.min(3, 0.55 * clamp(Math.hypot(pvx, pvy) * sc / 450, 0, 1.2) + 0.75 * Math.abs(om) / 8);
+    E += (Et - E) * Math.min(1, 10 * dt);
+
+    var complete = false;
+    if (auto) {
+      var p = (now - auto.t0) / auto.dur;
+      S = p * thr;
+      if (p >= 1) complete = true;
+    } else if (drag) {
+      S += Math.min(E * E, 5) * dt;
+      if (E < 0.15) S = Math.max(0, S - 0.15 * dt);
+      if (S >= thr) complete = true;
+    } else if (S > 0) {
+      S = Math.max(0, S - 0.1 * dt);
+    }
+    setMeter(S / thr);
+    if (drag || auto) {
+      var pr = S / thr, st = pr < 0.4 ? 0 : (pr < 0.75 ? 1 : 2);
+      if (st !== hintStage) { hintStage = st; ui(); }
+    }
+
+    /* sedotan: gravitasi efektif di kerangka toples = gravitasi dikurangi percepatan poros */
+    var Fx = -apx, Fy = G - apy;
+    var cp = Math.cos(phi), sp = Math.sin(phi);
+    var lx = cp * Fx + sp * Fy, ly = -sp * Fx + cp * Fy;
+    var mag = Math.hypot(lx, ly);
+    var ux = 0, uy = 1;
+    if (mag > 1) { ux = lx / mag; uy = ly / mag; }
+    updateGeo(ux, uy);
+    var Kst = 70 * clamp(mag / G, 0.35, 2.5);
+    var omc = clamp(om, -25, 25), cf = 0.03 * omc * omc;
+    var plx = CX + r0.x * sc, ply = CY + r0.y * sc;
+    var Ek = Math.min(E, 1.5);
+    var damp = Math.pow(0.88, f), maxM = 0;
+    for (var i = 0; i < straws.length; i++) {
+      var s = straws[i];
+      restPos(s);
+      var da = (((s.ra - s.a + 90) % 180) + 180) % 180 - 90;
+      s.vx += (-Kst * (s.x - s.rx) + cf * (s.x - plx)) * dt;
+      s.vy += (-Kst * (s.y - s.ry) + cf * (s.y - ply)) * dt;
+      s.va += 60 * da * dt;
+      if (Ek > 0.05) {
+        if (Math.random() < Ek * 0.3 * f) {
+          s.vx += (Math.random() - 0.5) * 240 * Ek;
+          s.vy += (Math.random() - 0.5) * 300 * Ek;
+          s.va += (Math.random() - 0.5) * 500 * Ek;
+        }
+        if (Math.random() < Ek * 0.012 * f) setRest(s);
+      }
+      s.vx *= damp; s.vy *= damp; s.va *= damp;
+      s.x += s.vx * dt; s.y += s.vy * dt; s.a += s.va * dt;
+      if (s.x < X0) { s.x = X0; s.vx = Math.abs(s.vx) * 0.4; }
+      else if (s.x > X1) { s.x = X1; s.vx = -Math.abs(s.vx) * 0.4; }
+      if (s.y < Y0) { s.y = Y0; s.vy = Math.abs(s.vy) * 0.3; }
+      else if (s.y > Y1) { s.y = Y1; s.vy = -Math.abs(s.vy) * 0.3; }
+      var m = Math.max(Math.abs(s.vx), Math.abs(s.vy), Math.abs(s.x - s.rx), Math.abs(s.y - s.ry), Math.abs(s.va) * 0.1);
+      if (m > maxM) maxM = m;
+      place(s);
+    }
+
+    /* cukup mengocok: toples kembali ke tempatnya dan tegak, lalu sedotan keluar */
+    if (complete) {
+      if (drag) { drag = null; jarbox.style.cursor = ''; }
+      auto = null;
+      S = 0;
+      busy = true;
+      finishPending = true;
+      straws.forEach(function (s) { s.vy -= Math.random() * 200; s.vx += (Math.random() - 0.5) * 160; });
+      setTimeout(resetMeter, 350);
+      ui();
+    }
+    if (finishPending && Math.abs(phi) < 0.07 && Math.abs(jx) < 3 && Math.abs(jy) < 3) {
+      finishPending = false;
+      busy = false;
+      finish();
+    }
+
+    var active = drag || auto || finishPending || Math.abs(phi) > 0.003 || Math.abs(jx) > 0.2 || Math.abs(jy) > 0.2 || maxM > 0.6 || E > 0.02 || S > 0;
+    if (active) raf = requestAnimationFrame(step);
+    else {
+      jarbox.style.transform = '';
+      jx = jy = 0; phi = 0; om = 0;
+    }
+  }
+
+  /* ---------- sedotan pemenang ---------- */
+  function stopRoll() { rollMove.getAnimations().forEach(function (a) { a.cancel(); }); }
+  function hideRoll() {
+    stopRoll();
+    rollClip.style.display = 'none';
+    roll.setAttribute('tabindex', '-1');
+  }
+  function retract() {
+    if (pending && pending.straw) pending.straw.g.style.display = '';
+    pending = null;
+    hideRoll();
+  }
+  function emerge() {
+    rollBody.style.fill = PAPER[rand(5)];
+    rollClip.style.display = '';
+    roll.setAttribute('tabindex', '0');
+    stopRoll();
+    var a = rollMove.animate(
+      [{ transform: 'translateY(0px) rotate(0deg)' }, { transform: 'translateY(-102px) rotate(-6deg)' }],
+      { duration: reduce ? 1 : 650, easing: 'cubic-bezier(.2,.9,.3,1.15)', fill: 'forwards' }
+    );
+    a.finished.then(function () {
+      if (!pending || reduce) return;
+      rollMove.animate(
+        [{ transform: 'translateY(-102px) rotate(-6deg)' }, { transform: 'translateY(-110px) rotate(4deg)' }],
+        { duration: 900, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }
+      );
+    }).catch(function () {});
+  }
+  function finish() {
+    if (!names.length || !straws.length) { ui(); return; }
+    var st = straws[rand(straws.length)];
+    st.g.style.display = 'none';
+    pending = { name: names[rand(names.length)], straw: st };
+    emerge();
+    ui();
+  }
+
+  /* ---------- kocok pakai tangan ---------- */
+  function stopAuto() {
+    auto = null;
+    busy = false;
+    ui();
+  }
+  function dragStart(e) {
+    if (!names.length) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (auto) stopAuto();
+    else if (busy) return;
+    if (pending) {
+      if (roll.contains(e.target)) return;
+      retract();
+    }
+    ensureThr();
+    /* titik yang dipegang jadi poros: simpan posisinya relatif ke pusat toples */
+    var home = getHome();
+    var dx = e.clientX - (home.x + jx), dy = e.clientY - (home.y + jy);
+    var cs = Math.cos(phi), sn = Math.sin(phi);
+    r0.x = cs * dx + sn * dy;
+    r0.y = -sn * dx + cs * dy;
+    P.x = e.clientX; P.y = e.clientY;
+    pvx = pvy = apx = apy = 0;
+    drag = { id: e.pointerId, px: e.clientX, py: e.clientY };
+    try { jarbox.setPointerCapture(e.pointerId); } catch (x) {}
+    jarbox.style.cursor = 'grabbing';
+    ui();
+    kick();
+  }
+  function dragMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.px = e.clientX;
+    drag.py = e.clientY;
+    kick();
+  }
+  function dragEnd(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null;
+    jarbox.style.cursor = '';
+    ui();
+    kick();
+  }
+  function autoShake() {
+    if (auto) { stopAuto(); return; }
+    if (busy || drag) return;
+    if (!names.length) { ui(); return; }
+    retract();
+    ensureThr();
+    busy = true;
+    if (reduce) {
+      straws.forEach(setRest);
+      setMeter(1);
+      ui();
+      setTimeout(function () { busy = false; S = 0; resetMeter(); finish(); }, 500);
+      return;
+    }
+    var now = performance.now();
+    var w = jarbox.clientWidth || 260;
+    var home = getHome();
+    r0.x = 0; r0.y = -0.45 * w;
+    P.x = home.x + jx - Math.sin(phi) * r0.y;
+    P.y = home.y + jy + Math.cos(phi) * r0.y;
+    pvx = pvy = apx = apy = 0;
+    auto = { t0: now - (S / thr) * thr * 1000, dur: thr * 1000, m0: now };
+    ui();
+    kick();
+  }
+
+  /* ---------- tampilan ---------- */
+  function parse(text) {
+    return text.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function syncTA() { ta.value = names.join('\n'); }
+
+  function ui() {
+    var has = names.length > 0;
+    $('count').textContent = names.length + ' / ' + MAX + ' nama';
+    btn.disabled = !has || (busy && !auto);
+    btn.textContent = auto ? 'Berhenti' : 'Kocok otomatis';
+    jarbox.setAttribute('aria-disabled', (busy || !has) ? 'true' : 'false');
+    var msg;
+    if (auto) msg = 'Mengocok otomatis. Sentuh toples untuk mengambil alih.';
+    else if (busy) msg = 'Sedotannya mau keluar…';
+    else if (drag) msg = hintStage === 2 ? 'Sedikit lagi!' : (hintStage === 1 ? 'Sudah separuh jalan, terus!' : 'Ayun dan putar sekencang mungkin!');
+    else if (pending) msg = 'Ada yang keluar! Ketuk sedotannya.';
+    else if (!has) msg = winners.length ? 'Toples kosong. Semua nama sudah keluar.' : 'Toples kosong. Isi nama dulu.';
+    else msg = 'Tahan toples di satu titik (paling seru di ujung tutup atau dasarnya), lalu ayun dan putar. Makin brutal, makin cepat keluar.';
+    hint.textContent = msg;
+    hint.className = 'hint' + (pending ? ' ready' : '');
+    var ol = $('winners');
+    ol.textContent = '';
+    winners.forEach(function (w) {
+      var li = document.createElement('li');
+      li.textContent = w;
+      ol.appendChild(li);
+    });
+    $('winnersBox').hidden = winners.length === 0;
+  }
+
+  /* confetti */
+  var cv = $('confetti'), cx = cv.getContext('2d'), craf = 0;
+  function confetti() {
+    if (reduce) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = innerWidth * dpr;
+    cv.height = innerHeight * dpr;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var cs = getComputedStyle(document.documentElement);
+    var cols = ['--p1', '--p2', '--p3', '--p4', '--accent'].map(function (v) { return cs.getPropertyValue(v).trim() || '#F4C542'; });
+    var parts = [];
+    for (var i = 0; i < 110; i++) {
+      parts.push({
+        x: innerWidth / 2 + (Math.random() - 0.5) * 80, y: innerHeight * 0.4,
+        vx: (Math.random() - 0.5) * 14, vy: -6 - Math.random() * 10,
+        w: 6 + Math.random() * 6, h: 4 + Math.random() * 5,
+        r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+        c: cols[Math.floor(Math.random() * cols.length)]
+      });
+    }
+    cancelAnimationFrame(craf);
+    var t0 = performance.now();
+    function fr(t) {
+      var e = t - t0;
+      cx.clearRect(0, 0, innerWidth, innerHeight);
+      parts.forEach(function (p) {
+        p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        cx.save();
+        cx.translate(p.x, p.y);
+        cx.rotate(p.r);
+        cx.fillStyle = p.c;
+        cx.globalAlpha = Math.max(0, 1 - e / 3200);
+        cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cx.restore();
+      });
+      if (e < 3200) craf = requestAnimationFrame(fr);
+      else cx.clearRect(0, 0, innerWidth, innerHeight);
+    }
+    craf = requestAnimationFrame(fr);
+  }
+
+  function showModal(name, meta) {
+    $('winName').textContent = name;
+    $('winMeta').textContent = meta;
+    $('againBtn').textContent = names.length ? 'Kocok lagi' : 'Tutup';
+    lastFocus = document.activeElement;
+    modal.hidden = false;
+    paper.classList.remove('unroll');
+    void paper.offsetWidth;
+    paper.classList.add('unroll');
+    $('againBtn').focus();
+    confetti();
+  }
+  function closeModal() {
+    modal.hidden = true;
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  function openWinner() {
+    if (!pending || busy) return;
+    var p = pending;
+    var name = p.name;
+    var meta;
+    pending = null;
+    hideRoll();
+    if (removeCb.checked) {
+      var i = names.indexOf(name);
+      if (i > -1) names.splice(i, 1);
+      winners.push(name);
+      var si = straws.indexOf(p.straw);
+      if (si > -1) { straws.splice(si, 1); p.straw.g.remove(); }
+      syncTA();
+      straws.forEach(setRest);
+      kick();
+      meta = 'Urutan ke-' + winners.length + ' · sisa ' + names.length + ' nama di toples';
+    } else {
+      p.straw.g.style.display = '';
+      meta = 'Nama ini tetap ada di toples';
+    }
+    save();
+    ui();
+    showModal(name, meta);
+  }
+
+  /* ---------- event ---------- */
+  jarbox.addEventListener('pointerdown', dragStart);
+  jarbox.addEventListener('pointermove', dragMove);
+  jarbox.addEventListener('pointerup', dragEnd);
+  jarbox.addEventListener('pointercancel', dragEnd);
+  jarbox.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target === jarbox) { e.preventDefault(); autoShake(); }
+  });
+  btn.addEventListener('click', autoShake);
+  durSel.addEventListener('change', function () { if (S <= 0.0001) thr = pickThr(); save(); });
+  roll.addEventListener('click', function (e) { e.stopPropagation(); openWinner(); });
+  roll.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openWinner(); }
+  });
+
+  ta.addEventListener('input', function () {
+    var all = parse(ta.value);
+    var over = all.length > MAX;
+    names = all.slice(0, MAX);
+    if (over) ta.value = names.join('\n');
+    $('limitNote').hidden = !over;
+    if (pending) retract();
+    if (straws.length !== names.length) syncStraws(true);
+    save();
+    ui();
+  });
+  $('clearBtn').addEventListener('click', function () {
+    names = []; winners = [];
+    retract(); syncTA(); syncStraws(true);
+    $('limitNote').hidden = true;
+    save(); ui();
+    ta.focus();
+  });
+  $('demoBtn').addEventListener('click', function () {
+    names = [];
+    for (var i = 1; i <= MAX; i++) names.push('Peserta ' + i);
+    winners = [];
+    retract(); syncTA(); syncStraws(true);
+    $('limitNote').hidden = true;
+    save(); ui();
+  });
+  $('restoreBtn').addEventListener('click', function () {
+    names = names.concat(winners).slice(0, MAX);
+    winners = [];
+    retract(); syncTA(); syncStraws(true);
+    save(); ui();
+  });
+  $('againBtn').addEventListener('click', closeModal);
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+
+  load();
+  thr = pickThr();
+  syncTA();
+  updateGeo(0, 1);
+  for (var q = 0; q < names.length; q++) makeStraw(false);
+  ui();
+})();
+</script>
+
+</body></html>
